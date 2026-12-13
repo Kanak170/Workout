@@ -25,6 +25,19 @@ jobs:
       - name: Generate the Android project
         run: npx cap add android
 
+      - name: App icon
+        run: |
+          for d in native/icons/mipmap-*; do
+            n=$(basename "$d")
+            cp "$d"/*.png "android/app/src/main/res/$n/"
+          done
+          cat > android/app/src/main/res/values/ic_launcher_background.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#FF4D1A</color>
+          </resources>
+          XML
+
       - name: Version number (goes up with every build)
         run: sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
 
