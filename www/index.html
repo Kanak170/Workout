@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workout plan</title>
+<meta name="claude:search" content="A workout app that opens on today's session from a 4-week dumbbell training plan. It shows each exercise with sets, reps and weight, lets you tick them off as you go, and has a settings panel to choose which week of the plan you are on. Bold condensed type on white with an orange header; a gym day planner or training log.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#111,#f2f2f0);--mute:light-dark(#62625e,#a8a8a2);--panel:light-dark(#f0f0ed,#212120);--line:light-dark(#deded9,#333331);--acc:#ff4d1a;--accDeep:light-dark(#d63a0c,#ff7a4f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--acc);color:#fff;padding:18px 0 22px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.wk{font-weight:600;font-size:15px;background:rgba(0,0,0,.18);padding:6px 12px;border-radius:99px}
+.gear{background:rgba(0,0,0,.18);border:0;border-radius:99px;min-height:44px;padding:0 16px;font-weight:600;color:#fff}
+#day{font-size:clamp(44px,12vw,64px);margin-top:18px;text-transform:none}
+#sess{font-size:clamp(22px,6vw,30px);font-weight:600;opacity:.95;margin-top:4px}
+.bar{height:8px;background:rgba(0,0,0,.2);border-radius:99px;margin-top:18px;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;width:0;transition:width .3s}
+#count{font-size:15px;margin-top:8px;font-weight:500}
+</style>
+<header>
+  <div class="wrap">
+    <div class="top"><span class="wk" id="wk">Week 1</span><button class="gear" id="open" type="button">Settings</button></div>
+    <h1 id="day">Today</h1>
+    <div id="sess"></div>
+    <div class="bar"><i id="fill"></i></div>
+    <div id="count"></div>
+  </div>
+</header>
+
+<style>
+.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:16px auto 6px}
+.strip button{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:52px;padding:4px 0;font-weight:600;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.strip small{font-weight:500;font-size:11px;color:var(--mute);margin-top:3px}
+.strip .now{border-color:var(--acc)}
+.strip .sel{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.strip .sel small{color:inherit;opacity:.75}
+</style>
+<nav class="wrap strip" id="strip" aria-label="Days of the week"></nav>
+
+<style>
+main{padding-bottom:48px}
+h2.sec{font-size:24px;margin:26px 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+h2.sec span{font:500 14px Barlow,sans-serif;color:var(--mute)}
+.ex{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:start;width:100%;text-align:left;background:var(--panel);border:0;border-radius:12px;padding:14px;margin-bottom:8px}
+.box{width:30px;height:30px;border:2px solid var(--mute);border-radius:8px;display:grid;place-items:center;margin-top:1px}
+.ex b{display:block;font-weight:600;font-size:17px;line-height:1.25}
+.ex .m{color:var(--mute);font-size:15px}
+.ex .n{display:block;font-size:14px;color:var(--accDeep);margin-top:3px}
+.wt{font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:3px 10px;white-space:nowrap}
+.ex.on{opacity:.55}
+.ex.on b{text-decoration:line-through}
+.ex.on .box{background:var(--acc);border-color:var(--acc)}
+.ex.on .box::after{content:"";width:12px;height:7px;border:3px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.rest{padding:40px 0 20px}
+.rest h2{font-size:44px}
+.rest p{color:var(--mute);font-size:17px;max-width:40ch}
+.alldone{background:var(--panel);border-left:4px solid var(--acc);border-radius:10px;padding:14px 16px;margin-top:22px;font-weight:600}
+</style>
+<main class="wrap" id="list"></main>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;align-items:end;justify-items:center;z-index:9}
+.ov[hidden]{display:none}
+.card{background:var(--bg);width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:22px 18px 28px}
+.card h2{font-size:32px}
+.card h3{font-size:20px;margin:22px 0 8px}
+.weeks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.weeks button{min-height:56px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.weeks small{font-size:11px;font-weight:500;color:var(--mute)}
+.weeks .sel{background:var(--acc);border-color:var(--acc);color:#fff}
+.weeks .sel small{color:#fff}
+.card dl{margin:0}
+.card dt{font-weight:600;margin-top:10px}
+.card dd{margin:2px 0 0;color:var(--mute);font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<div class="ov" id="ov" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="sett">
+    <h2 id="sett">Settings</h2>
+    <h3>Which week are you on?</h3>
+    <div class="weeks" id="weeks"></div>
+    <p style="color:var(--mute);font-size:14px;margin:8px 0 0">The week stays put until you change it, so you can repeat one if you're not ready to move on.</p>
+    <h3>How to read the plan</h3>
+    <dl>
+      <dt>Weights</dt><dd>2 × 25 lb = a 25 in each hand. 1 × 25 lb = one dumbbell. BW = bodyweight.</dd>
+      <dt>When to move up</dt><dd>Every set at the top reps with 2+ reps left in the tank? Go to the next week. Missed reps or form broke? Repeat this week.</dd>
+      <dt>Week 5</dt><dd>Easy week: Week 4's exercises and weights with one fewer set, stopping about 3 reps before failure. Then start a new block a bit heavier.</dd>
+    </dl>
+    <div class="row">
+      <button class="btn" id="clear" type="button">Untick this week</button>
+      <button class="btn pri" id="close" type="button">Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const ORDER=['mon','tue','wed','thu','fri','sat','sun'];
+const JS=['sun','mon','tue','wed','thu','fri','sat'];
+const NAME={mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'};
+const SHORT={mon:'Mon',tue:'Tue',wed:'Wed',thu:'Thu',fri:'Fri',sat:'Sat',sun:'Sun'};
+const PLAN={mon:null,tue:{t:'Cardio + arch',s:['cardio','arch']},wed:{t:'Upper A',s:['upA','coreA']},thu:{t:'Cardio',s:['cardio']},fri:{t:'Lower',s:['low','coreB','arch']},sat:null,sun:{t:'Upper B',s:['upB']}};
+const LABEL={cardio:'Cardio',arch:'Arch',upA:'Upper A',coreA:'Core',low:'Lower',coreB:'Core',upB:'Upper B'};
+const BW='BW',D25='2 × 25 lb',S25='1 × 25 lb',D10='2 × 10 lb',S10='1 × 10 lb',D5='2 × 5 lb';
+const CARDIO=[['Cardio of your choice',1,'25–30 min','','Pick the type (walk, bike, row…) before you start']];
+const W={
+1:{
+arch:[['Short foot',2,'5 reps × 5 sec',BW],['Tripod foot stand',3,'20 sec',BW],['Single leg balance',3,'45 sec / foot',BW],['Towel curls',2,'Until fatigue',BW],['Single leg RDL',2,'10 / leg',BW]],
+upA:[['Bent over row',2,'8',D25],['Supine row',2,'8',BW],['Alternating chest press',2,'10',D25],['Pullover',2,'8',S10],['Single arm row',2,'20 sec / side',S25],['Alternate curls',2,'8',D10],['1-pulse tricep press',2,'8',D10]],
+coreA:[['Dead bug',3,'8',BW],['Plank',3,'45 sec',BW],['Side plank',2,'30 sec / side',BW]],
+low:[['Goblet squat',3,'12',S25],['Romanian deadlift',3,'8',S25,'Hold the one dumbbell with both hands'],['Bulgarian split squat',3,'12',BW],['Hip raises',3,'12',BW],['Alternating lunges',3,'12',BW],['Side lying leg adduction',3,'12',BW],['Calf raises',3,'12',BW],['Toe raises',2,'12',BW]],
+coreB:[['Supine leg raises',3,'10',BW],['Standing suitcase hold',2,'20 sec / side',S25]],
+upB:[['Shoulder press',2,'8',D10],['Single arm row',2,'20 sec / side',S25],['Pullover',2,'8',S10],['Alternating rear flyes',2,'8',D5],['Alternate curls',2,'8',D10],['Next flyes',2,'8',D5],['1-pulse tricep press',2,'8',D10]]},
+2:{
+arch:[['Short foot',2,'8 reps × 5 sec',BW],['Tripod foot stand',3,'30 sec',BW],['Single leg balance',3,'60 sec / foot',BW],['Towel curls',2,'Until fatigue','5 lb on towel'],['Single leg RDL',2,'12 / leg',BW]],
+upA:[['Bent over row',2,'10',D25],['Supine row',2,'10',BW],['Alternating chest press',2,'12',D25],['Pullover',2,'10',S10],['Single arm row',2,'20 sec / side',S25],['Alternate curls',2,'10',D10],['2-pulse tricep press',2,'10',D10]],
+coreA:[['Dead bug',3,'8',BW],['Plank',3,'50 sec',BW],['Side plank',2,'40 sec / side',BW]],
+low:[['Goblet squat',3,'12',S25],['Romanian deadlift',3,'12',S25],['Bulgarian split squat',3,'12',D10,'A 10 in each hand is easier to balance'],['Hip raises',3,'12',S25,'Dumbbell resting on hips'],['Alternating lunges',3,'12',D10],['Side lying leg adduction',3,'12',BW],['Calf raises',3,'12',S25],['Toe raises',3,'8',BW]],
+coreB:[['Supine leg raises',3,'15',BW],['Standing suitcase hold',2,'30 sec / side',S25]],
+upB:[['Shoulder press',2,'10',D10],['Single arm row',2,'20 sec / side',S25],['Pullover',2,'10',S10],['Alternating rear flyes',2,'10',D5],['Alternate curls',2,'10',D10],['Next flyes',2,'10',D5],['1-pulse tricep press',2,'10',D10]]},
+3:{
+arch:[['Short foot',3,'8 reps × 5 sec',BW],['Tripod foot stand',3,'40 sec',BW],['Single leg balance',3,'30 sec / foot, eyes closed',BW],['Towel curls',2,'Until fatigue','10 lb on towel'],['Single leg RDL',3,'10 / leg',S10,'New: light weight added']],
+upA:[['Bent over row',3,'10',D25],['Supine row',2,'12',BW],['Alternating chest press',3,'10',D25],['Pullover',2,'12',S10,'3-sec lowering'],['Single arm row',2,'25 sec / side',S25],['Alternate curls',2,'12',D10],['1-pulse tricep press',2,'12',D10]],
+coreA:[['Dead bug',3,'10',BW],['Plank',3,'55 sec',BW],['Side plank',2,'45 sec / side',BW]],
+low:[['Goblet squat',3,'12',S25,'3-sec lowering on every rep'],['Romanian deadlift',3,'8',D25,'Weight goes up, so reps go down'],['Bulgarian split squat',3,'10',S25,'Hold it at your chest (goblet style)'],['Hip raises',3,'10',D25,'Both dumbbells resting on hips'],['Alternating lunges',3,'12',D10],['Side lying leg adduction',3,'15',BW],['Calf raises',3,'15',S25],['Toe raises',3,'10',BW]],
+coreB:[['Supine leg raises',3,'18',BW],['Standing suitcase hold',2,'35 sec / side',S25]],
+upB:[['Shoulder press',3,'10',D10],['Single arm row',2,'25 sec / side',S25],['Pullover',2,'12',S10,'3-sec lowering'],['Alternating rear flyes',2,'8',D10,'Weight goes up, so reps go down'],['Alternate curls',2,'12',D10],['Next flyes',2,'12',D5],['1-pulse tricep press',2,'12',D10]]},
+4:{
+arch:[['Short foot',3,'10 reps × 5 sec',BW],['Tripod foot stand',3,'45 sec',BW],['Single leg balance',3,'45 sec / foot, eyes closed',BW],['Towel curls',3,'Until fatigue','10 lb on towel'],['Single leg RDL',3,'12 / leg',S10]],
+upA:[['Bent over row',3,'12',D25],['Supine row',3,'10',BW],['Alternating chest press',3,'12',D25],['Pullover',3,'8',S25,'Too heavy? Go back to 10 lb, 12 slow reps'],['Single arm row',2,'25 sec / side',S25],['Alternate curls',3,'10',D10],['1-pulse tricep press',3,'10',D10]],
+coreA:[['Dead bug',3,'10',BW],['Plank',3,'60 sec',BW],['Side plank',2,'50 sec / side',BW]],
+low:[['Goblet squat',3,'10',S25,'2-sec pause at the bottom'],['Romanian deadlift',3,'10',D25],['Bulgarian split squat',3,'12',S25,'Goblet style'],['Hip raises',3,'12',D25],['Alternating lunges',3,'10',S25,'Goblet style'],['Side lying leg adduction',3,'20',BW],['Calf raises',3,'12',D25],['Toe raises',3,'12',BW]],
+coreB:[['Supine leg raises',3,'20',BW],['Standing suitcase hold',3,'35 sec / side',S25]],
+upB:[['Shoulder press',3,'6',D25,'If form breaks, go back to 10s for 12 slow reps'],['Single arm row',2,'25 sec / side',S25],['Pullover',3,'8',S25,'Too heavy? Go back to 10 lb, 12 slow reps'],['Alternating rear flyes',2,'10',D10],['Alternate curls',3,'10',D10],['Next flyes',2,'10',D10],['1-pulse tricep press',3,'10',D10]]}
+};
+W[5]={};
+for(const k in W[4]) W[5][k]=W[4][k].map(x=>[x[0],Math.max(1,x[1]-1),x[2],x[3],'Easy week: stop about 3 reps before failure']);
+
+const mem={};
+const get=k=>{try{const v=localStorage.getItem(k);return v===null?mem[k]:JSON.parse(v)}catch(e){return mem[k]}};
+const put=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+const now=new Date();
+const today=JS[now.getDay()];
+let view=today;
+let week=+get('wp-week')||1;
+if(week<1||week>5) week=1;
+
+const pad=n=>String(n).padStart(2,'0');
+function dateOf(day){
+  const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+ORDER.indexOf(day)-ORDER.indexOf(today));
+  return d;
+}
+const keyOf=day=>{const d=dateOf(day);return 'wp-done-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const $=id=>document.getElementById(id);
+
+function items(day){
+  const p=PLAN[day];if(!p) return [];
+  return p.s.map(k=>({k,label:LABEL[k],rows:k==='cardio'?CARDIO:W[week][k]}));
+}
+
+function render(){
+  const p=PLAN[view];
+  const done=get(keyOf(view))||[];
+  $('wk').textContent=week===5?'Week 5 · easy':'Week '+week+' of 4';
+  $('day').textContent=view===today?'Today · '+NAME[view]:NAME[view];
+  $('sess').textContent=p?p.t:'Rest day';
+  $('strip').innerHTML=ORDER.map(d=>`<button type="button" data-d="${d}" class="${d===view?'sel':''} ${d===today?'now':''}" aria-pressed="${d===view}">${SHORT[d]}<small>${PLAN[d]?esc(PLAN[d].t.split(' ')[0]):'Rest'}</small></button>`).join('');
+  const groups=items(view);
+  let total=0,ticked=0;
+  if(!p){
+    let i=ORDER.indexOf(view),nx;
+    do{i=(i+1)%7;nx=ORDER[i]}while(!PLAN[nx]);
+    $('list').innerHTML=`<div class="rest"><h2>Rest day</h2><p>Nothing planned. Recover, eat well, maybe go for an easy walk. Next up: ${NAME[nx]}, ${esc(PLAN[nx].t)}.</p></div>`;
+  }else{
+    $('list').innerHTML=groups.map(g=>`<h2 class="sec">${esc(g.label)}<span>${g.rows.length} exercise${g.rows.length>1?'s':''}</span></h2>`+g.rows.map((r,i)=>{
+      const id=g.k+'-'+i,on=done.includes(id);total++;if(on)ticked++;
+      const sr=r[1]>1?r[1]+' × '+r[2]:r[2];
+      return `<button type="button" class="ex ${on?'on':''}" data-id="${id}" aria-pressed="${on}"><span class="box"></span><span><b>${esc(r[0])}</b><span class="m">${esc(sr)}</span>${r[4]?`<span class="n">${esc(r[4])}</span>`:''}</span>${r[3]?`<span class="wt">${esc(r[3])}</span>`:'<span></span>'}</button>`;
+    }).join('')).join('')+(total&&ticked===total?'<div class="alldone">All done for this day. Nice work.</div>':'');
+  }
+  $('fill').style.width=total?(ticked/total*100)+'%':'0';
+  $('count').textContent=p?(ticked===total?'Done: '+total+' of '+total:ticked+' of '+total+' done'):'Rest and recover';
+  $('weeks').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-w="${n}" class="${n===week?'sel':''}" aria-pressed="${n===week}">${n}<small>${n===5?'Easy':'Week'}</small></button>`).join('');
+}
+
+$('strip').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){view=b.dataset.d;render()}});
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('.ex');if(!b) return;
+  const k=keyOf(view),done=get(k)||[],id=b.dataset.id,i=done.indexOf(id);
+  if(i<0) done.push(id); else done.splice(i,1);
+  put(k,done);render();
+});
+$('weeks').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){week=+b.dataset.w;put('wp-week',week);render()}});
+$('open').addEventListener('click',()=>{$('ov').hidden=false;$('close').focus()});
+$('close').addEventListener('click',()=>{$('ov').hidden=true});
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov') $('ov').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape') $('ov').hidden=true});
+$('clear').addEventListener('click',()=>{ORDER.forEach(d=>put(keyOf(d),[]));render()});
+
+render();
+}
+</script>
+</body>
+</html>
